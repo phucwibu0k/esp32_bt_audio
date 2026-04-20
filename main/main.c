@@ -342,8 +342,6 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
-    start_simple_monitor();
-
     /* Release BLE memory */
     ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_BLE));
 

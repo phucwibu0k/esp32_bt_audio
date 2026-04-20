@@ -1,82 +1,68 @@
-| Supported Targets | ESP32 |
-| ----------------- | ----- |
+# ESP32 Bluetooth Audio Sink V1 (Auto-Reconnect + LED & Button)
 
-A2DP-SINK EXAMPLE
-======================
+Dự án này là một ứng dụng nhận âm thanh Bluetooth (A2DP Sink) chuyên nghiệp sử dụng ESP32. Mã nguồn đã được tối ưu hóa để tăng độ ổn định, hỗ trợ tự động kết nối lại thiết bị cũ và có giao diện điều khiển vật lý cơ bản.
 
-Example of A2DP audio sink role
+## 🚀 Tính năng chính
 
-This is the example of API implementing Advanced Audio Distribution Profile to receive an audio stream.
+- **A2DP Sink**: Nhận luồng âm thanh chất lượng cao từ Smartphone, Tablet hoặc PC.
+- **AVRCP**: Hỗ trợ đồng bộ và điều khiển âm lượng trực tiếp từ thiết bị nguồn.
+- **Auto-Reconnect**: Tự động lưu thiết bị đã kết nối gần nhất vào bộ nhớ Flash (NVS). Khi khởi động lại, ESP32 sẽ tự động tìm và kết nối lại với thiết bị này.
+- **Trạng thái LED**: 
+  - **Nhấp nháy (500ms ON/OFF)**: Đang ở chế độ chờ (Disconnected) hoặc đang tìm kiếm.
+  - **Sáng liên tục**: Đã kết nối thành công (Connected).
+- **Nút bấm đa năng**:
+  - **Nhấn giữ (5 giây)**: Ngắt kết nối hiện tại và tạm tắt tự động kết nối lại để cho phép thiết bị mới ghép đôi.
+- **Đầu ra âm thanh linh hoạt**: Hỗ trợ I2S DAC rời (như PCM5102) hoặc sử dụng DAC nội bộ 8-bit của ESP32.
 
-This example involves the use of Bluetooth legacy profile A2DP for audio stream reception, AVRCP for media information notifications, and I2S for audio stream output interface.
+## 🛠 Yêu cầu phần cứng
 
-Applications such as bluetooth speakers can take advantage of this example as a reference of basic functionalities.
+1. **Board**: ESP32 (WROOM, DevKitV1...).
+2. **Audio Output**: 
+   - Module I2S DAC (Khuyên dùng: PCM5102) để có chất lượng âm thanh tốt nhất.
+   - Hoặc loa/tai nghe kết nối trực tiếp vào chân DAC nội bộ (GPIO 25/26).
+3. **LED**: Kết nối vào **GPIO 2**.
+4. **Button**: Kết nối vào **GPIO 4** (Nhấn xuống GND).
 
-## How to use this example
+## 📌 Sơ đồ chân (Mặc định)
 
-### Hardware Required
+| Linh kiện | Chân ESP32 | Ghi chú |
+| :--- | :--- | :--- |
+| **LED Status** | GPIO 2 | Có thể thay đổi trong `main.c` |
+| **Button** | GPIO 4 | Nhấn giữ 5s để Reset Pairing |
+| **I2S LRCK** | GPIO 25 | Cấu hình trong `menuconfig` |
+| **I2S BCK** | GPIO 26 | Cấu hình trong `menuconfig` |
+| **I2S DATA** | GPIO 22 | Cấu hình trong `menuconfig` |
 
-To play the sound, there is a need of loudspeaker and possibly an external I2S codec. Otherwise the example will only show a count of audio data packets received silently. Internal DAC can be selected and in this case external I2S codec may not be needed.
+## ⚙️ Cấu hình dự án
 
-For the I2S codec, pick whatever chip or board works for you; this code was written using a PCM5102 chip, but other I2S boards and chips will probably work as well. The default I2S connections are shown below, but these can be changed in menuconfig:
+Sử dụng lệnh sau để mở bảng cấu hình:
 
-| ESP pin   | I2S signal   |
-| :-------- | :----------- |
-| GPIO25    | LRCK         |
-| GPIO22    | DATA         |
-| GPIO26    | BCK          |
-
-If the internal DAC is selected, analog audio will be available on GPIO25 and GPIO26. The output resolution on these pins will always be limited to 8 bit because of the internal structure of the DACs.
-
-### Configure the project
-
-```
+```bash
 idf.py menuconfig
 ```
 
-* Choose external I2S codec or internal DAC for audio output, and configure the output PINs under A2DP Example Configuration
+- **Tên thiết bị**: `A2DP Example Configuration` -> `Local Bluetooth device name`.
+- **Đầu ra âm thanh**: Chọn giữa "External I2S Codec" hoặc "Internal DAC".
+- **Chân kết nối**: Cấu hình các chân I2S phù hợp với mạch của bạn.
 
-* For AVRCP CT Cover Art feature, is enabled by default, we can disable it by unselecting menuconfig option `Component config --> Bluetooth --> Bluedroid Options --> Classic Bluetooth --> AVRCP Features --> AVRCP CT Cover Art`. This example will try to use AVRCP CT Cover Art feature, get cover art image and count the image size if peer device support, this can be disable in `A2DP Example Configuration --> Use AVRCP CT Cover Art Feature`.
+## 📥 Cách biên dịch và nạp code
 
-### Build and Flash
+1. **Biên dịch**:
+   ```bash
+   idf.py build
+   ```
+2. **Nạp và theo dõi**:
+   ```bash
+   idf.py -p [PORT] flash monitor
+   ```
+   *(Thay `[PORT]` bằng cổng COM của bạn, ví dụ: `COM3` trên Windows hoặc `/dev/ttyUSB0` trên Linux).*
 
-Build the project and flash it to the board, then run monitor tool to view serial output.
+## 📖 Hướng dẫn sử dụng
 
-```
-idf.py -p PORT flash monitor
-```
+1. **Ghép đôi lần đầu**: Sau khi nạp code, LED sẽ nhấp nháy. Tìm kiếm thiết bị Bluetooth có tên mặc định (ví dụ: `ESP_SPEAKER`) trên điện thoại và kết nối.
+2. **Tự động kết nối**: Lần sau khi bạn bật nguồn ESP32, nó sẽ tự động kết nối lại với điện thoại của bạn trong khoảng 3-5 giây.
+3. **Đổi thiết bị**: Để kết nối điện thoại khác, hãy nhấn giữ nút trên **GPIO 4** trong 5 giây cho đến khi thấy log thông báo "Button long press detected" và LED bắt đầu nhấp nháy lại.
 
-(To exit the serial monitor, type ``Ctrl-]``.)
-
-## Example Output
-
-After the program is started, the example starts inquiry scan and page scan, awaiting being discovered and connected. Other bluetooth devices such as smart phones can discover a device named "ESP_SPEAKER". A smartphone or another ESP-IDF example of A2DP source can be used to connect to the local device.
-
-Once A2DP connection is set up, there will be a notification message with the remote device's bluetooth MAC address like the following:
-
-```
-I (106427) BT_AV: A2DP connection state: Connected, [64:a2:f9:69:57:a4]
-```
-
-If a smartphone is used to connect to local device, starting to play music with an APP will result in the transmission of audio stream. The transmitting of audio stream will be visible in the application log including a count of audio data packets, like this:
-
-```
-I (120627) BT_AV: A2DP audio state: Started
-I (122697) BT_AV: Audio packet count 100
-I (124697) BT_AV: Audio packet count 200
-I (126697) BT_AV: Audio packet count 300
-I (128697) BT_AV: Audio packet count 400
-```
-
-The output when receiving a cover art image:
-
-```
-I (53349) RC_CT: AVRC metadata rsp: attribute id 0x80, 1000748
-I (53639) RC_CT: Cover Art Client final data event, image size: 14118 bytes
-```
-
-Also, the sound will be heard if a loudspeaker is connected and possible external I2S codec is correctly configured. For ESP32 A2DP source example, the sound is noise as the audio source generates the samples with a random sequence.
-
-## Troubleshooting
-* For current stage, the supported audio codec in ESP32 A2DP is SBC. SBC data stream is transmitted to A2DP sink and then decoded into PCM samples as output. The PCM data format is normally of 44.1kHz sampling rate, two-channel 16-bit sample stream. Other SBC configurations in ESP32 A2DP sink is supported but need additional modifications of protocol stack settings.
-* As a usage limitation, ESP32 A2DP sink can support at most one connection with remote A2DP source devices. Also, A2DP sink cannot be used together with A2DP source at the same time, but can be used with other profiles such as SPP and HFP.
+## ⚠️ Lưu ý
+- Nếu âm thanh bị giật, hãy kiểm tra lại nguồn điện cấp cho ESP32 và module DAC.
+- Dự án hiện hỗ trợ codec **SBC** chuẩn của Bluetooth A2DP.
